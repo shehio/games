@@ -74,6 +74,10 @@ def prompt_insurance(bet: int, max_insurance: int, is_even_money: bool) -> tuple
             return (True, max(1, min(bet // 2, max_insurance)))
         return (False, 0)
 
+    if max_insurance < 1:
+        print("  Insurance skipped: no bankroll left for it.")
+        return (False, 0)
+
     response = input("  Insurance? (y/n) [n]: ").strip().lower()
     if response not in ("y", "yes"):
         return (False, 0)
