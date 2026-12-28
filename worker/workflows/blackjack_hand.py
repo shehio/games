@@ -178,7 +178,10 @@ class BlackjackHandWorkflow:
                 max_insurance = self.bet // 2
                 if self.available_bankroll is not None:
                     max_insurance = min(max_insurance, self.available_bankroll)
-                if amount <= 0 or amount > max_insurance:
+                if max_insurance < 1:
+                    # No amount is valid, so asking again can't help - decline
+                    amount = 0
+                elif amount <= 0 or amount > max_insurance:
                     return snapshot_to_dict(
                         self._build_snapshot(
                             f"Insurance bet must be between $1 and ${max_insurance}."

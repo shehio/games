@@ -696,3 +696,31 @@ class TestInsurance:
             )
             result = await handle.result()
         assert result["insurance_bet"] == 50
+
+    @pytest.mark.asyncio
+    async def test_insurance_with_no_bankroll_left_is_declined(self, env: WorkflowEnvironment):
+        """With $0 left no amount is valid, so asking for insurance must not block the hand."""
+        inp = make_input(
+            bet=100,
+            player=[c(Rank.TEN), c(Rank.NINE)],
+            dealer=[c(Rank.ACE), c(Rank.SEVEN)],
+        )
+        inp["available_bankroll"] = 0
+        async with Worker(env.client, task_queue=TASK_QUEUE, workflows=[BlackjackHandWorkflow]):
+            handle = await env.client.start_workflow(
+                BlackjackHandWorkflow.run,
+                inp,
+                id="ins-broke",
+                task_queue=TASK_QUEUE,
+            )
+            await handle.execute_update(
+                BlackjackHandWorkflow.insurance_action,
+                {"take": True, "amount": 1},
+            )
+            assert await handle.query(BlackjackHandWorkflow.is_insurance_offered) is False
+            await handle.execute_update(
+                BlackjackHandWorkflow.player_action,
+                {"action": "stand", "hand_index": 0},
+            )
+            result = await handle.result()
+        assert result["insurance_bet"] == 0

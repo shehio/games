@@ -12,9 +12,9 @@ services:
       retries: 10
 
   temporal:
-    image: temporalio/auto-setup:latest
+    image: temporalio/auto-setup:1.29.3
     ports:
-      - "7233:7233"
+      - "127.0.0.1:7233:7233"
     environment:
       - DB=postgres12
       - DB_PORT=5432
@@ -32,9 +32,9 @@ services:
       start_period: 30s
 
   temporal-ui:
-    image: temporalio/ui:latest
+    image: temporalio/ui:2.61.0
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     environment:
       - TEMPORAL_ADDRESS=temporal:7233
     depends_on:

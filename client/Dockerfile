@@ -9,6 +9,7 @@ RUN uv sync --frozen --no-dev --no-install-project
 
 COPY shared/ /app/shared/
 COPY worker/ /app/worker/
+COPY simulations/ /app/simulations/
 COPY client/ /app/client/
 
 ENV PYTHONPATH=/app

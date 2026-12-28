@@ -86,17 +86,11 @@ async def main():
     print()
 
     tracker = CardTracker()
-    prev_shoe_remaining = 0
+    shoe_number = None
 
     try:
         while True:
             state = await handle.query(BlackjackSessionWorkflow.get_session_state)
-
-            # Detect shoe reshuffle: if cards remaining increased, shoe was reset
-            shoe_remaining = state.get("shoe_cards_remaining", 0)
-            if shoe_remaining > prev_shoe_remaining and prev_shoe_remaining > 0:
-                tracker.reset()
-            prev_shoe_remaining = shoe_remaining
 
             if state["session_over"]:
                 print("  Session over!")
@@ -130,6 +124,13 @@ async def main():
 
             # Wait for child hand workflow to start (or finish instantly)
             hand_wf_id = await wait_for_hand(handle)
+
+            # A reshuffle happens just before the deal, so reset the count
+            # before looking at this hand's cards
+            state = await handle.query(BlackjackSessionWorkflow.get_session_state)
+            if state["shoe_number"] != shoe_number:
+                tracker.reset()
+                shoe_number = state["shoe_number"]
 
             if hand_wf_id is None:
                 # Hand already completed (blackjack / dealer blackjack)

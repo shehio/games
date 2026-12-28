@@ -440,3 +440,47 @@ class TestEvenMoneyStats:
 
             await handle.signal(BlackjackSessionWorkflow.cash_out)
             await handle.result()
+
+
+# ---------------------------------------------------------------------------
+# Reshuffle reporting
+# ---------------------------------------------------------------------------
+
+
+@activity.defn(name="shuffle_deck")
+async def short_blackjack_deck() -> list[dict]:
+    """80-card shoe: player gets a blackjack, then too few cards remain for a second hand."""
+    stacked = [
+        card_to_dict(Card(Rank.ACE, Suit.SPADES)),
+        card_to_dict(Card(Rank.KING, Suit.SPADES)),
+        card_to_dict(Card(Rank.NINE, Suit.HEARTS)),
+        card_to_dict(Card(Rank.NINE, Suit.SPADES)),
+    ]
+    return stacked + [card_to_dict(Card(Rank.TWO, Suit.CLUBS))] * 76
+
+
+class TestShoeNumber:
+    @pytest.mark.asyncio
+    async def test_shoe_number_changes_with_the_first_hand_of_a_new_shoe(
+        self, env: WorkflowEnvironment
+    ):
+        """The client resets its count on this, before it observes the new hand's cards."""
+        async with Worker(
+            env.client,
+            task_queue=TASK_QUEUE,
+            workflows=[BlackjackSessionWorkflow, BlackjackHandWorkflow],
+            activities=[short_blackjack_deck],
+        ):
+            handle = await env.client.start_workflow(
+                BlackjackSessionWorkflow.run,
+                id="shoe-number",
+                task_queue=TASK_QUEUE,
+            )
+            for expected in (1, 2):
+                await handle.execute_update(BlackjackSessionWorkflow.place_bet, {"amount": 100})
+                state = await complete_hand(env.client, handle)
+                assert state["hands_played"] == expected
+                assert state["shoe_number"] == expected
+
+            await handle.signal(BlackjackSessionWorkflow.cash_out)
+            await handle.result()
