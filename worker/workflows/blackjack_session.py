@@ -26,6 +26,7 @@ class BlackjackSessionWorkflow:
     def __init__(self) -> None:
         self.bankroll: int = STARTING_BANKROLL
         self.shoe: list[Card] = []
+        self.shoe_number: int = 0
         self.hands_played: int = 0
         self.hands_won: int = 0
         self.hands_lost: int = 0
@@ -54,6 +55,7 @@ class BlackjackSessionWorkflow:
                 retry_policy=RetryPolicy(maximum_attempts=3),
             )
             self.shoe = [card_from_dict(d) for d in card_dicts]
+            self.shoe_number += 1
 
     @workflow.signal
     async def cash_out(self) -> None:
@@ -107,6 +109,7 @@ class BlackjackSessionWorkflow:
             "waiting_for_bet": self.waiting_for_bet,
             "session_over": self.session_over,
             "shoe_cards_remaining": len(self.shoe),
+            "shoe_number": self.shoe_number,
         }
 
     @workflow.run
